@@ -6,6 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- `AddRelationalSchema`, an extension method of `OpenApiOptions` that adds the relational schemas in one call.
+- The items of a collection and the values of a dictionary of `IColumn`, `IIndex`, `ITable`, `IForeignKey` or `ISchema` now reference their components. Previously, with the converters registered, ASP.NET Core wrote them without items.
+
+### Changed
+- **Breaking:** `RelationalSchemaDocumentTransformer` is removed. Replace the registration:
+  ```diff
+  - options.AddDocumentTransformer<RelationalSchemaDocumentTransformer>();
+  + options.AddRelationalSchema();
+  ```
+- The package now depends on `Pure.RelationalSchema.Abstractions` 1.3.0, to recognise its types.
+
+### Fixed
+- Property names now follow the `PropertyNamingPolicy` of the application's JSON options, as the converters of `Pure.RelationalSchema.Abstractions.Serialization.System` write them. Previously, they were always PascalCase, while a default ASP.NET Core application writes camelCase (`name`, `isUnique`, `foreignKeys`). An application without a naming policy still gets PascalCase.
+- An application's own type named `IColumn`, `IIndex`, `ITable`, `IForeignKey` or `ISchema` keeps the schema ASP.NET Core generates for it. Previously, any component with one of these names was replaced. If a document has both a relational schema type and your own type with the same name, ASP.NET Core still writes one component for both; see "Types with the same names" in the README.
+- The components that a relational schema references are now added to the document. Previously, with the converters registered, `ISchema` referenced `ITable`, `IForeignKey`, `IIndex` and `IColumn` components that the document did not have.
+
 ## [0.1.0-preview.0.4.0] — 2026-11-11
 
 ### Added
