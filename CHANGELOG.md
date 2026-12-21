@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased]
+## [0.1.0-preview.1.0.0] — 2026-12-21
 
 ### Added
 - `AddRelationalSchema`, an extension method of `OpenApiOptions` that adds the relational schemas in one call.
