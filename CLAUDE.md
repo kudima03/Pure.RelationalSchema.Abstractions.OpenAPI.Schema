@@ -37,7 +37,7 @@ If the JSON format of the serialization package or the abstractions change, upda
 
 **AOT:** `IsAotCompatible = true`. The schemas are built in code, anew on each call, without reflection.
 
-**Package validation:** `EnablePackageValidation = true` with `PackageValidationBaselineVersion = 0.1.0-preview.0.4.0`. Breaking API changes fail the build.
+**Package validation:** `EnablePackageValidation = true` with `PackageValidationBaselineVersion = 0.1.0-preview.1.0.0`. Breaking API changes fail the build.
 
 **Publishing:** triggered by pushing a semver tag (pattern `*.*.*`). The tag name becomes the `PackageVersion`. Packages are pushed to both GitHub Packages and NuGet.org.
 
