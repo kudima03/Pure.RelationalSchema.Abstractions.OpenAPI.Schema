@@ -20,19 +20,34 @@ CI additionally passes `-p:AssemblyVersion` (pinned to the major) and `-p:FileVe
 
 ## Architecture
 
-This is a **single-class NuGet library** targeting `net10.0` and `net11.0`. The entire public surface is one sealed class:
+This is a NuGet library targeting `net10.0` and `net11.0` with **one public entry point**: `AddRelationalSchema`, an extension method of `OpenApiOptions` (`RelationalSchemaOpenApiOptionsExtensions`) that registers the internal `RelationalSchemaSchemaTransformer`, an `IOpenApiSchemaTransformer` (from `Microsoft.AspNetCore.OpenApi`).
 
-**`RelationalSchemaDocumentTransformer`** — implements `IOpenApiDocumentTransformer` (from `Microsoft.AspNetCore.OpenApi`).
+ASP.NET Core describes the `Pure.RelationalSchema.Abstractions` interfaces (`IColumn`, `IIndex`, `ITable`, `IForeignKey`, `ISchema`) by reflection, or as `{}` when the converters of `Pure.RelationalSchema.Abstractions.Serialization.System` are registered, and writes a collection of them without `items`. The schema transformer:
 
-At document generation time, ASP.NET Core produces schema components for `Pure.RelationalSchema.Abstractions` interface types (`IColumn`, `IIndex`, `ITable`, `IForeignKey`, `ISchema`) that do not match their actual JSON serialization. `TransformAsync` iterates the document's `Components.Schemas` dictionary and replaces any of those five component entries with hand-authored `OpenApiSchema` objects that reflect the correct JSON shape. Components not in the known set are left untouched.
+- recognises the five types by `context.JsonTypeInfo.Type == typeof(...)`, so an application's own types with the same short names are never touched (the package references `Pure.RelationalSchema.Abstractions` for this);
+- replaces their schemas in place with objects matching the JSON the converters write. The converters serialize the `Pure.RelationalSchema` records, so the property names are the abstractions' property names converted by `context.JsonTypeInfo.Options.PropertyNamingPolicy` (`policy?.ConvertName(name) ?? name`): camelCase in a default ASP.NET Core app, PascalCase without a policy. `IColumn.Type` is a string, since `IColumnType` is written as its name;
+- refers to the other four types through `context.GetOrCreateSchemaAsync(typeof(...))`, which runs the transformer for them and which ASP.NET Core turns into a `$ref` to a component named by `CreateSchemaReferenceId`. Do not set an `OpenApiSchemaReference` there: ASP.NET Core's reference resolution inlines the target of a reference set by a schema transformer;
+- sets `items` (collections) or `additionalProperties` (`JsonTypeInfoKind.Dictionary`) of a schema whose `JsonTypeInfo.ElementType` is one of the five types the same way.
 
-**AOT:** `IsAotCompatible = true`. The schema map is a static `IReadOnlyDictionary` initialised at type load — no reflection at runtime.
+ASP.NET Core keeps one component per name, that of the type it meets first, so a relational type and an application's type with the same short name share one component unless the application renames its own with `CreateSchemaReferenceId`; the README shows how.
+
+Another package (such as `Pure.RelationalSchema.Storage.Abstractions.OpenAPI.Schema`) refers to these schemas from its own schema transformer with `context.GetOrCreateSchemaAsync(typeof(ITable))` and calls `AddRelationalSchema` from its own registration method; registering it twice gives the same document.
+
+If the JSON format of the serialization package or the abstractions change, update the schemas, the `Expected/Components.json` snapshot and the README together.
+
+**AOT:** `IsAotCompatible = true`. The schemas are built in code, anew on each call, without reflection.
 
 **Package validation:** `EnablePackageValidation = true` with `PackageValidationBaselineVersion = 0.1.0-preview.0.4.0`. Breaking API changes fail the build.
 
 **Publishing:** triggered by pushing a semver tag (pattern `*.*.*`). The tag name becomes the `PackageVersion`. Packages are pushed to both GitHub Packages and NuGet.org.
 
-**Tests:** xUnit project under `./src/Tests/`. CI requires ≥ 19 % line coverage (warning at 99 %) and ≥ 98 % mutation score (dotnet-stryker, Complete level).
+**Tests:** xUnit project under `./src/Tests/`, targeting net11.0. All tests run an in-memory application set up as the README tells (`OpenApiApplication`, on `TestServer`: primitive and relational schema converters registered, `AddRelationalSchema`, one `POST /request` endpoint per test), unless a test configures the JSON or OpenAPI options otherwise:
+
+- `RelationalSchemaOpenApiOptionsExtensionsTests`: the generated document against `Expected/Components.json`, naming policies, collections and dictionaries, component names from `CreateSchemaReferenceId`, and a schema transformer of another package that refers to `ITable`
+- `SameNameTypesTests`: an application's own `ITable` (`Domain/`), alone and together with the relational one
+- `SerializationConformanceTests`: the JSON the application writes for a schema of the published `Pure.RelationalSchema` records, checked against its own document for each naming policy
+
+The test project is on `Microsoft.NET.Sdk`, so it sets `InterceptorsNamespaces` for the `AddOpenApi` source generator; without it the build fails with CS9137. CI requires ≥ 19 % line coverage (warning at 99 %) and ≥ 98 % mutation score (dotnet-stryker, Complete level).
 
 ## Code Style
 

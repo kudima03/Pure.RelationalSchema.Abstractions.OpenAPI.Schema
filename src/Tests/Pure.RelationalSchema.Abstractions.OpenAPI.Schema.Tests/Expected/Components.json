@@ -1,0 +1,90 @@
+{
+  "IColumn": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      }
+    }
+  },
+  "IForeignKey": {
+    "type": "object",
+    "properties": {
+      "referencingTable": {
+        "$ref": "#/components/schemas/ITable"
+      },
+      "referencingColumns": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IColumn"
+        }
+      },
+      "referencedTable": {
+        "$ref": "#/components/schemas/ITable"
+      },
+      "referencedColumns": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IColumn"
+        }
+      }
+    }
+  },
+  "IIndex": {
+    "type": "object",
+    "properties": {
+      "isUnique": {
+        "type": "boolean"
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IColumn"
+        }
+      }
+    }
+  },
+  "ISchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "tables": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ITable"
+        }
+      },
+      "foreignKeys": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IForeignKey"
+        }
+      }
+    }
+  },
+  "ITable": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IColumn"
+        }
+      },
+      "indexes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IIndex"
+        }
+      }
+    }
+  }
+}
